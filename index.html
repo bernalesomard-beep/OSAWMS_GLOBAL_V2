@@ -256,6 +256,11 @@ tailwind.config = {
   .hub-home-header.is-dark .btn-sequel:hover { background:var(--hi); color:var(--hi-ink); border-color:var(--hi); }
   .hub-home-header.is-dark .hub-home-logout { color:var(--bone); border-color:var(--line); }
   .hub-home-header.is-dark .hub-home-logout:hover { background:var(--hi); border-color:var(--hi); color:var(--hi-ink); }
+
+  /* Clientes ocupa al menos la pantalla completa; crece solo si hay más tarjetas */
+  .slide-hero { min-height:calc(100vh - var(--bar-h, 66px)); }
+  .slide-clients { display:flex; flex-direction:column; min-height:calc(100vh - var(--bar-h, 66px)); scroll-margin-top:var(--bar-h, 66px); }
+  .hub-home-foot { margin-top:auto; padding:56px 0 0; background:none; display:block; color:var(--ink); font-size:20px; font-weight:600; letter-spacing:.005em; }
 </style>
 </head>
 <body class="flex flex-col min-h-screen">
@@ -344,15 +349,11 @@ tailwind.config = {
     <section class="slide slide-clients" id="hub-clientes">
       <div class="slide-head">
         <h2>Clientes</h2>
-        <p>El número grande indica cuántas secciones de ese cliente tiene habilitadas tu rol.</p>
       </div>
       <div class="hub-home-grid" id="hub-home-grid"></div>
+      <div class="hub-home-foot">Omar's Semi-Automated Warehouse Management System</div>
     </section>
 
-    <footer class="hub-home-foot">
-      <span>Omar's Semi-Automated Warehouse Management System</span>
-      <span>Acceso por roles: cada usuario ve solo lo que le corresponde.</span>
-    </footer>
   </div>
 
     <!-- VISTA DE CATEGORÍA: sidebar + iframes -->
@@ -777,6 +778,7 @@ tailwind.config = {
     const target = document.getElementById('hub-clientes');
     function sync() {
       if (!bar.offsetHeight) return; // home aún oculto (login)
+      document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
       bar.classList.toggle('is-dark', home.scrollTop >= target.offsetTop - bar.offsetHeight - 8);
     }
     window.hubSyncBar = sync;
