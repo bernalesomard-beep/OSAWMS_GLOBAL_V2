@@ -273,6 +273,17 @@ tailwind.config = {
   .lg-side .login-card { position:relative; z-index:1; }
   .lg-worker { position:absolute; right:0; bottom:0; width:var(--wk); height:auto; z-index:0; pointer-events:none; user-select:none; }
   @media (max-width:860px) { .lg-worker { display:none; } .lg-side { padding-right:clamp(20px,4vw,56px); } }
+
+  /* Subitems (secciones internas de cada página) bajo el ítem activo */
+  .hub-subnav { display:none; margin:0 10px 6px; }
+  .hub-nav-item.active + .hub-subnav:not(:empty) { display:block; }
+  .hub-sub-item { display:flex; align-items:center; justify-content:center; gap:10px; padding:8px 6px; margin:1px 0; border-radius:14px; color:var(--mute); cursor:pointer; white-space:nowrap; transition:background .15s, color .15s; }
+  .hub-sub-item .material-symbols-outlined { font-size:20px; }
+  .hub-sub-item .lbl { display:none; font-size:13px; font-weight:500; }
+  .hub-sub-item:hover { background:var(--panel-2); color:var(--bone); }
+  .hub-sub-item.active { background:var(--panel-2); color:var(--hi); }
+  #hub-sidebar:hover .hub-sub-item { justify-content:flex-start; padding:8px 16px 8px 34px; }
+  #hub-sidebar:hover .hub-sub-item .lbl { display:block; }
 </style>
 </head>
 <body class="flex flex-col min-h-screen">
@@ -600,6 +611,8 @@ tailwind.config = {
     iframe.addEventListener('load', function () {
       const loadingEl = document.getElementById('loading-' + uid);
       if (loadingEl) loadingEl.style.display = 'none';
+      // Saludo al portal-aware: si la página lo entiende, responderá con sus secciones
+      try { iframe.contentWindow.postMessage({ type: 'osawms:hello' }, '*'); } catch (err) {}
     }, { once: true });
     iframe.src = url;
   }
@@ -681,6 +694,11 @@ tailwind.config = {
           navItem.innerHTML = '<div class="ic"><span class="material-symbols-outlined">' + sec.icon + '</span></div><div class="lbl">' + sec.label + '</div>';
           navGroup.appendChild(navItem);
 
+          const subNav = document.createElement('div');
+          subNav.className = 'hub-subnav';
+          subNav.setAttribute('data-parent', uid);
+          navGroup.appendChild(subNav);
+
           const wrap = document.createElement('div');
           wrap.className = 'hub-frame-wrap' + (idx === 0 ? ' active' : '');
           wrap.id = 'wrap-' + uid;
@@ -727,6 +745,37 @@ tailwind.config = {
     home.style.scrollBehavior = prev;
     window.hubSyncBar();
   };
+
+
+  // ── Subitems: secciones internas de cada página (la página las anuncia) ──
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || d.type !== 'osawms:sections' || !Array.isArray(d.items)) return;
+    let frame = null;
+    document.querySelectorAll('.hub-frame-wrap iframe').forEach(function (f) { if (f.contentWindow === e.source) frame = f; });
+    if (!frame) return;
+    const box = document.querySelector('.hub-subnav[data-parent="' + frame.id.replace('frame-', '') + '"]');
+    if (!box) return;
+    box.innerHTML = '';
+    d.items.forEach(function (it) {
+      if (!it || typeof it.id !== 'string' || typeof it.label !== 'string') return;
+      const el = document.createElement('div');
+      el.className = 'hub-sub-item' + (it.id === d.active ? ' active' : '');
+      el.title = it.label;
+      const ic = document.createElement('span');
+      ic.className = 'material-symbols-outlined';
+      ic.textContent = /^[a-z0-9_]+$/.test(it.icon || '') ? it.icon : 'chevron_right';
+      const lb = document.createElement('span');
+      lb.className = 'lbl';
+      lb.textContent = it.label;
+      el.appendChild(ic); el.appendChild(lb);
+      el.onclick = function () {
+        frame.contentWindow.postMessage({ type: 'osawms:goto', id: it.id }, '*');
+        box.querySelectorAll('.hub-sub-item').forEach(function (x) { x.classList.toggle('active', x === el); });
+      };
+      box.appendChild(el);
+    });
+  });
 
   window.hubShow = function (uid, key) {
     document.querySelectorAll('.hub-frame-wrap').forEach(function (el) { el.classList.toggle('active', el.id === 'wrap-' + uid); });
